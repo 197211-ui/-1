@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Рабочий стол · Проверка контрагентов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #d5dce4;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Inter', -apple-system, sans-serif;
+            padding: 16px;
+            font-size: 12px;
+        }
+
+        .desktop {
+            width: 100%;
+            max-width: 1280px;
+            background: #1e3a5a;
+            border-radius: 24px;
+            padding: 20px 24px 0px;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.7), 0 10px 30px rgba(0, 0, 0, 0.4);
+            position: relative;
+            min-height: 620px;
+            display: flex;
+            flex-direction: column;
+            background-image: radial-gradient(ellipse at 30% 20%, #2a5075, #112b40);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* --- ЯРЛЫКИ --- */
+        .desktop-icons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px 32px;
+            padding: 16px 8px 60px 8px;
+            flex: 1;
+            align-content: flex-start;
+        }
+
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100px;
+            padding: 12px 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.15s;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+            gap: 6px;
+        }
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        .desktop-icon .icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: 0.15s;
+        }
+        .desktop-icon:hover .icon {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+        .desktop-icon .label {
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1.3;
+            max-width: 100px;
+            word-wrap: break-word;
+            color: rgba(255, 255, 255, 0.8);
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        /* --- ОКНО БРАУЗЕРА --- */
+        .browser-window {
+            position: absolute;
+            left: 40px;
+            right: 40px;
+            top: 40px;
+            bottom: 70px;
+            background: #f5f7fb;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+            display: none;
+            flex-direction: column;
+            z-index: 20;
+            overflow: hidden;
+            animation: windowFade 0.25s ease;
+        }
+        .browser-window.show {
+            display: flex;
+        }
+        .browser-window.minimized {
+            display: none;
+        }
+
+        @keyframes windowFade {
+            from { opacity: 0; transform: scale(0.95) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Верхняя панель с кнопками управления */
+        .browser-titlebar {
+            background: #e8edf4;
+            padding: 6px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #d0d7e0;
+            flex-shrink: 0;
+            min-height: 40px;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .window-controls span {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.15s;
+            font-size: 10px;
+            font-weight: 700;
+            color: rgba(0,0,0,0.3);
+            user-select: none;
+        }
+        .window-controls .btn-close {
+            background: #ff5f57;
+        }
+        .window-controls .btn-close:hover {
+            background: #ff3b30;
+            transform: scale(1.15);
+            color: rgba(0,0,0,0.6);
+        }
+        .window-controls .btn-minimize {
+            background: #ffbd2e;
+        }
+        .window-controls .btn-minimize:hover {
+            background: #f5a623;
+            transform: scale(1.15);
+            color: rgba(0,0,0,0.6);
+        }
+        .window-controls .btn-maximize {
+            background: #28c840;
+        }
+        .window-controls .btn-maximize:hover {
+            background: #1fa831;
+            transform: scale(1.15);
+            color: rgba(0,0,0,0.6);
+        }
+
+        .browser-url {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            padding: 4px 16px;
+            font-size: 13px;
+            color: #1a2a3a;
+            border: 1px solid #d0d7e0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Segoe UI', sans-serif;
+            height: 30px;
+        }
+        .browser-url .lock {
+            color: #4caf50;
+            font-size: 14px;
+        }
+        .browser-url .url-text {
+            color: #0b253f;
+            font-weight: 450;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .browser-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 28px 32px;
+            background: white;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #1a2a3a;
+        }
+        .browser-body::-webkit-scrollbar { width: 6px; }
+        .browser-body::-webkit-scrollbar-track { background: #f0f2f5; }
+        .browser-body::-webkit-scrollbar-thumb { background: #b0c4db; border-radius: 10px; }
+
+        .browser-body h1 {
+            font-size: 22px;
+            font-weight: 600;
+            color: #0b253f;
+            margin-bottom: 8px;
+            border-bottom: 3px solid #1a3b5e;
+            padding-bottom: 8px;
+        }
+        .browser-body h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a3b5e;
+            margin-top: 20px;
+            margin-bottom: 8px;
+        }
+        .browser-body p {
+            margin-bottom: 12px;
+        }
+        .browser-body ul {
+            padding-left: 24px;
+            margin-bottom: 12px;
+        }
+        .browser-body ul li {
+            margin-bottom: 4px;
+        }
+        .browser-body .highlight {
+            background: #fff8e1;
+            padding: 12px 16px;
+            border-left: 4px solid #f9a825;
+            border-radius: 6px;
+            margin: 12px 0;
+            font-weight: 500;
+        }
+        .browser-body .url-badge {
+            display: inline-block;
+            background: #eef3f8;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-family: monospace;
+            font-size: 13px;
+            color: #1a3b5e;
+            border: 1px solid #d0d7e0;
+            margin: 4px 0;
+        }
+
+        .browser-footer {
+            background: #f5f7fb;
+            padding: 6px 16px;
+            border-top: 1px solid #d0d7e0;
+            font-size: 11px;
+            color: #6a7f96;
+            display: flex;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        /* --- ПАНЕЛЬ ЗАДАЧ --- */
+        .taskbar {
+            position: absolute;
+            bottom: 0px;
+            left: 0px;
+            right: 0px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(12px);
+            padding: 4px 12px;
+            border-radius: 0 0 24px 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            z-index: 30;
+            height: 48px;
+        }
+
+        .taskbar-left {
+            display: flex;
+            gap: 2px;
+            align-items: center;
+        }
+        .taskbar-start {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 13px;
+            font-weight: 500;
+            padding: 4px 14px 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.15s;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid transparent;
+        }
+        .taskbar-start:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        .taskbar-start svg {
+            width: 18px;
+            height: 18px;
+            fill: rgba(255, 255, 255, 0.85);
+        }
+
+        .taskbar-divider {
+            width: 1px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 0 6px;
+        }
+
+        .taskbar-apps {
+            display: flex;
+            gap: 2px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .taskbar-app {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 11px;
+            padding: 4px 14px 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.15s;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .taskbar-app:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+        }
+        .taskbar-app.active {
+            background: rgba(149, 202, 250, 0.12);
+            border-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        .taskbar-app svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            fill: none;
+        }
+
+        .taskbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .taskbar-icon-btn {
+            color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 4px;
+            transition: 0.15s;
+            display: flex;
+            align-items: center;
+            border: 1px solid transparent;
+            background: transparent;
+        }
+        .taskbar-icon-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.8);
+            border-color: rgba(255, 255, 255, 0.06);
+        }
+        .taskbar-icon-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            fill: none;
+        }
+
+        .taskbar-clock {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.15s;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            line-height: 1.2;
+        }
+        .taskbar-clock:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .taskbar-clock .time {
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .taskbar-clock .date {
+            font-size: 10px;
+            opacity: 0.5;
+        }
+
+        /* --- Адаптив --- */
+        @media (max-width: 900px) {
+            .desktop { padding: 12px 12px 0px; min-height: 500px; }
+            .browser-window { left: 12px; right: 12px; top: 12px; bottom: 60px; border-radius: 12px; }
+            .browser-body { padding: 16px 18px; font-size: 13px; }
+            .browser-body h1 { font-size: 18px; }
+            .desktop-icon { width: 80px; padding: 8px 4px; }
+            .desktop-icon .icon { width: 44px; height: 44px; font-size: 22px; }
+            .desktop-icon .label { font-size: 10px; }
+            .taskbar-app span { display: none; }
+            .taskbar-app { padding: 4px 8px; }
+            .desktop-icons { gap: 12px 16px; padding: 8px 4px 50px 4px; }
+            .browser-titlebar { padding: 4px 12px; min-height: 34px; }
+            .window-controls span { width: 12px; height: 12px; font-size: 8px; }
+            .browser-url { height: 26px; font-size: 12px; padding: 2px 12px; }
+        }
+        @media (max-width: 640px) {
+            .browser-window { left: 6px; right: 6px; top: 6px; bottom: 56px; border-radius: 10px; }
+            .browser-body { padding: 12px 14px; font-size: 12px; }
+            .browser-body h1 { font-size: 16px; }
+            .browser-url { font-size: 11px; padding: 2px 10px; height: 24px; }
+            .browser-url .url-text { font-size: 11px; }
+            .desktop-icon { width: 68px; padding: 6px 2px; }
+            .desktop-icon .icon { width: 36px; height: 36px; font-size: 18px; border-radius: 8px; }
+            .desktop-icon .label { font-size: 9px; }
+            .taskbar { padding: 2px 6px; height: 40px; }
+            .taskbar-start { font-size: 11px; padding: 2px 8px; }
+            .taskbar-start span { display: none; }
+            .taskbar-clock .date { display: none; }
+            .taskbar-divider { margin: 0 2px; }
+            .desktop-icons { gap: 8px 10px; padding: 4px 2px 40px 2px; }
+            .taskbar-icon-btn svg { width: 14px; height: 14px; }
+            .browser-titlebar { padding: 4px 10px; min-height: 30px; gap: 8px; }
+            .window-controls span { width: 11px; height: 11px; font-size: 7px; }
+            .window-controls { gap: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="desktop" id="app">
+    <!-- Ярлыки -->
+    <div class="desktop-icons" id="desktopIcons">
+        <div class="desktop-icon" data-site="pb"><div class="icon">📊</div><span class="label">Прозрачный бизнес</span></div>
+        <div class="desktop-icon" data-site="rosreestr"><div class="icon">🏛️</div><span class="label">Росреестр</span></div>
+        <div class="desktop-icon" data-site="fedresurs"><div class="icon">📋</div><span class="label">Федресурс</span></div>
+        <div class="desktop-icon" data-site="egr"><div class="icon">📁</div><span class="label">ЕГРЮЛ / ФНС</span></div>
+        <div class="desktop-icon" data-site="girbo"><div class="icon">📈</div><span class="label">ГИРБО</span></div>
+        <div class="desktop-icon" data-site="arbitrage"><div class="icon">⚖️</div><span class="label">Арбитражные дела</span></div>
+        <div class="desktop-icon" data-site="fssp"><div class="icon">🔗</div><span class="label">ФССП</span></div>
+        <div class="desktop-icon" data-site="zakupki"><div class="icon">📦</div><span class="label">Закупки / ФАС</span></div>
+        <div class="desktop-icon" data-site="bankrot"><div class="icon">💸</div><span class="label">Банкротство</span></div>
+        <div class="desktop-icon" data-site="passport"><div class="icon">🪪</div><span class="label">Паспорт РФ</span></div>
+        <!-- Новый ярлык: Косынка -->
+        <div class="desktop-icon" data-site="solitaire"><div class="icon">🃏</div><span class="label">Косынка</span></div>
+    </div>
+
+    <!-- ОКНО БРАУЗЕРА -->
+    <div class="browser-window" id="browserWindow">
+        <!-- Верхняя панель с кнопками управления -->
+        <div class="browser-titlebar">
+            <div class="window-controls">
+                <span class="btn-close" id="browserClose" title="Закрыть">✕</span>
+                <span class="btn-minimize" id="browserMinimize" title="Свернуть">─</span>
+                <span class="btn-maximize" id="browserMaximize" title="Развернуть">⛶</span>
+            </div>
+            <div class="browser-url">
+                <span class="lock">🔒</span>
+                <span class="url-text" id="browserUrl">https://pb.nalog.ru</span>
+            </div>
+        </div>
+        <div class="browser-body" id="browserBody">
+            <!-- Контент будет подставляться скриптом -->
+        </div>
+        <div class="browser-footer">
+            <span id="browserFooterLeft">✅ Безопасное соединение</span>
+            <span id="browserFooterRight">Проверка контрагента</span>
+        </div>
+    </div>
+
+    <!-- ПАНЕЛЬ ЗАДАЧ -->
+    <div class="taskbar">
+        <div class="taskbar-left">
+            <div class="taskbar-start" id="startBtn">
+                <svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18" stroke="rgba(255,255,255,0.85)" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>Пуск</span>
+            </div>
+            <div class="taskbar-divider"></div>
+            <div class="taskbar-apps" id="taskbarApps"></div>
+        </div>
+        <div class="taskbar-right">
+            <div class="taskbar-icon-btn" id="soundBtn" title="Звук">
+                <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                </svg>
+            </div>
+            <div class="taskbar-clock" id="clock">
+                <span class="time" id="clockTime">10:30</span>
+                <span class="date" id="clockDate">30.06.2026</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // --- Данные сайтов (полностью из PDF) ---
+        const siteData = {
+            pb: {
+                title: 'Прозрачный бизнес',
+                url: 'https://pb.nalog.ru/index.html',
+                content: `
+                    <h1>🔍 Прозрачный бизнес</h1>
+                    <p>Чтобы узнать информацию о контрагенте, воспользуйтесь сервисом «Прозрачный бизнес».</p>
+                    <h2>Что можно проверить:</h2>
+                    <ul>
+                        <li><strong>Финансовое состояние</strong> контрагента.</li>
+                        <li><strong>Налоговые нарушения и долги</strong>.</li>
+                        <li><strong>Сведения о численности</strong> сотрудников.</li>
+                        <li><strong>Уплату налогов</strong>, сумму доходов и расходов.</li>
+                        <li><strong>Сведения о спецрежимах</strong> (УСН, ОСНО и др.).</li>
+                    </ul>
+                    <div class="highlight">🔔 Используйте этот сервис для первичной оценки надежности контрагента.</div>
+                    <p><span class="url-badge">🔗 pb.nalog.ru</span></p>
+                `
+            },
+            rosreestr: {
+                title: 'Росреестр',
+                url: 'https://lk.rosreestr.ru/',
+                content: `
+                    <h1>🏛️ Росреестр</h1>
+                    <p>Сведения об обременениях недвижимости проверьте на сайте Росреестра.</p>
+                    <h2>Что можно проверить:</h2>
+                    <ul>
+                        <li><strong>Обременения</strong> (залог, аренда, арест) на объекты недвижимости.</li>
+                        <li><strong>Права собственности</strong> и переходы прав.</li>
+                        <li><strong>Кадастровую стоимость</strong> и характеристики объекта.</li>
+                    </ul>
+                    <div class="highlight">⚠️ Если на имуществе есть обременения — это может быть риском для сделки.</div>
+                    <p><span class="url-badge">🔗 lk.rosreestr.ru</span></p>
+                `
+            },
+            fedresurs: {
+                title: 'Федресурс',
+                url: 'https://fedresurs.ru/',
+                content: `
+                    <h1>📋 Федресурс</h1>
+                    <p>Обременения по движимому имуществу посмотрите на сайте Федресурса.</p>
+                    <h2>Что можно проверить:</h2>
+                    <ul>
+                        <li><strong>Обременения по движимому имуществу</strong> (залоги, лизинг).</li>
+                        <li><strong>Сведения о банкротстве</strong> (включая этапы процедуры).</li>
+                        <li><strong>Сообщения о реорганизации</strong> и ликвидации.</li>
+                    </ul>
+                    <div class="highlight">📌 Актуально для проверки залогов на оборудование, транспорт и другие активы.</div>
+                    <p><span class="url-badge">🔗 fedresurs.ru</span></p>
+                `
+            },
+            egr: {
+                title: 'ЕГРЮЛ / ФНС',
+                url: 'https://service.nalog.ru/uwsfind.do',
+                content: `
+                    <h1>📁 Статус контрагента (ЕГРЮЛ)</h1>
+                    <p>Чтобы не заключить договор с компанией, которая находится в процессе реорганизации, ликвидации либо которую хотят исключить из ЕГРЮЛ, проверьте сведения в Едином федеральном реестре сведений о фактах деятельности ЮЛ.</p>
+                    <h2>Что можно проверить:</h2>
+                    <ul>
+                        <li><strong>Находится ли компания в процессе реорганизации</strong>.</li>
+                        <li><strong>Исключение из ЕГРЮЛ</strong> (недействующее юрлицо).</li>
+                        <li><strong>Ликвидация</strong> — компания закрывается.</li>
+                    </ul>
+                    <div class="highlight">🚫 Не заключайте договор, если компания в стадии ликвидации или реорганизации — это высокий риск.</div>
+                    <p><span class="url-badge">🔗 service.nalog.ru/uwsfind.do</span></p>
+                `
+            },
+            girbo: {
+                title: 'ГИРБО',
+                url: 'https://bo.nalog.ru',
+                content: `
+                    <h1>📈 ГИРБО (Государственный информационный ресурс бухгалтерской отчетности)</h1>
+                    <p>Посмотреть бухотчетность контрагента можно в ресурсе ГИРБО.</p>
+                    <h2>Что можно проверить:</h2>
+                    <ul>
+                        <li><strong>Финансовые результаты</strong> — достаточно ли активов для исполнения обязательств.</li>
+                        <li><strong>Отчет о движении денежных средств</strong> — платит ли контрагент своим партнерам.</li>
+                        <li><strong>Баланс</strong> и другие формы отчетности.</li>
+                    </ul>
+                    <div class="highlight">💡 Если движение средств есть — контрагент работает. Если отчетность не сдается — тревожный сигнал.</div>
+                    <p><span class="url-badge">🔗 bo.nalog.ru</span></p>
+                `
+            },
+            arbitrage: {
+                title: 'Арбитражные дела',
+                url: 'https://bsr.sudrf.ru/bigs/portal.htm',
+                content: `
+                    <h1>⚖️ Картотека арбитражных дел</h1>
+                    <p>Проверить, как часто контрагент участвует в судебных спорах, можно с помощью картотеки арбитражных дел и системы ГАС РФ «Правосудие».</p>
+                    <h2>Что можно проверить:</h2>
+                    <ul>
+                        <li><strong>Частота участия в арбитражных процессах</strong> — как ответчик или истец.</li>
+                        <li><strong>Споры по договорам</strong>, налоговые и корпоративные конфликты.</li>
+                        <li><strong>Итоги судебных разбирательств</strong>.</li>
+                    </ul>
+                    <div class="highlight">⚠️ Если контрагент часто судится — это риск. Особенно если он проигрывает дела.</div>
+                    <p><span class="url-badge">🔗 bsr.sudrf.ru</span></p>
+                `
+            },
+            fssp: {
+                title: 'ФССП',
+                url: 'https://fssp.gov.ru/',
+                content: `
+                    <h1>🔗 ФССП — исполнительные производства</h1>
+                    <p>Узнать, участвует ли контрагент в качестве должника в исполнительных производствах, можно на сайте ФССП.</p>
+                    <h2>Что можно проверить:</h2>
+                    <ul>
+                        <li><strong>Наличие исполнительных производств</strong> в отношении компании или ее руководителя.</li>
+                        <li><strong>Суммы задолженности</strong> и статус производства.</li>
+                    </ul>
+                    <div class="highlight">🔔 В списках субъектов выбирайте «все регионы», так как производства могут быть открыты в разных регионах.</div>
+                    <p><span class="url-badge">🔗 fssp.gov.ru</span></p>
+                `
+            },
+            zakupki: {
+                title: 'Закупки / ФАС',
+                url: 'https://zakupki.gov.ru',
+                content: `
+                    <h1>📦 Реестр недобросовестных поставщиков</h1>
+                    <p>Узнать, включен ли контрагент в реестр недобросовестных поставщиков, можно с помощью сервиса, который ведет ФАС.</p>
+                    <h2>Что можно проверить:</h2>
+                    <ul>
+                        <li><strong>Нарушения госконтрактов</strong> — отказ от исполнения, срыв сроков.</li>
+                        <li><strong>Риск ненадлежащего исполнения</strong> обязательств по вашей сделке.</li>
+                    </ul>
+                    <div class="highlight">❌ Если контрагент в реестре — высокая вероятность, что он также нарушит обязательства перед вами.</div>
+                    <p><span class="url-badge">🔗 zakupki.gov.ru</span></p>
+                `
+            },
+            bankrot: {
+                title: 'Банкротство',
+                url: 'https://bankrot.fedresurs.ru',
+                content: `
+                    <h1>💸 Реестр сведений о банкротстве</h1>
+                    <p>Узнать о том, что компания в состоянии банкротства, можно в реестре сведений о банкротстве.</p>
+                    <h2>Что можно проверить:</h2>
+                    <ul>
+                        <li><strong>Статус банкротства</strong> — наблюдение, конкурсное производство и т.д.</li>
+                        <li><strong>Дата введения процедуры</strong>.</li>
+                    </ul>
+                    <div class="highlight">🚫 С таким контрагентом не стоит подписывать договор — сделку могут оспорить кредиторы.</div>
+                    <p><span class="url-badge">🔗 bankrot.fedresurs.ru</span></p>
+                `
+            },
+            passport: {
+                title: 'Паспорт РФ',
+                url: 'http://services.fms.gov.ru/info-service.htm?sid=2000',
+                content: `
+                    <h1>🪪 Проверка паспорта руководителя</h1>
+                    <p>Руководитель компании может представить недействительный паспорт. Проверьте его паспорт по базе недействительных паспортов на сайте МВД.</p>
+                    <h2>Что можно проверить:</h2>
+                    <ul>
+                        <li><strong>Действителен ли паспорт</strong> (не истек, не в розыске).</li>
+                        <li><strong>Причина недействительности</strong> — если паспорт недействителен.</li>
+                    </ul>
+                    <div class="highlight">⚠️ Если паспорт недействителен — это повод насторожиться. Руководитель может быть номинальным.</div>
+                    <p><span class="url-badge">🔗 services.fms.gov.ru</span></p>
+                `
+            },
+            // Новый сайт: Косынка
+            solitaire: {
+                title: 'Косынка',
+                url: 'https://pasyans.su/kosinka/',
+                content: `
+                    <h1>🃏 Косынка</h1>
+                    <p>Играйте в классическую карточную игру «Косынка» прямо в браузере.</p>
+                    <p>Отличный способ отдохнуть и размять мозги между проверками контрагентов.</p>
+                    <div class="highlight">🎯 Нажмите на ссылку ниже, чтобы начать игру.</div>
+                    <p><span class="url-badge">🔗 pasyans.su/kosinka/</span></p>
+                    <p style="margin-top: 16px;"><a href="https://pasyans.su/kosinka/" target="_blank" style="display: inline-block; background: #1e3a5a; color: white; padding: 10px 24px; border-radius: 8px; text-decoration: none; font-weight: 500;">▶ Играть в Косынку</a></p>
+                `
+            }
+        };
+
+        // --- DOM ---
+        const desktopIcons = document.getElementById('desktopIcons');
+        const browserWindow = document.getElementById('browserWindow');
+        const browserBody = document.getElementById('browserBody');
+        const browserUrl = document.getElementById('browserUrl');
+        const browserClose = document.getElementById('browserClose');
+        const browserMinimize = document.getElementById('browserMinimize');
+        const browserMaximize = document.getElementById('browserMaximize');
+        const taskbarApps = document.getElementById('taskbarApps');
+        const clockTime = document.getElementById('clockTime');
+        const clockDate = document.getElementById('clockDate');
+        const startBtn = document.getElementById('startBtn');
+        const soundBtn = document.getElementById('soundBtn');
+
+        let activeSite = null;
+        let isMinimized = false;
+
+        // --- Функции ---
+        function openSite(siteKey) {
+            const data = siteData[siteKey];
+            if (!data) return;
+
+            activeSite = siteKey;
+            browserUrl.textContent = data.url;
+            browserBody.innerHTML = data.content;
+            browserWindow.classList.remove('minimized');
+            browserWindow.classList.add('show');
+            isMinimized = false;
+            updateTaskbar(siteKey);
+        }
+
+        function closeBrowser() {
+            browserWindow.classList.remove('show', 'minimized');
+            browserWindow.style.width = '';
+            browserWindow.style.height = '';
+            browserWindow.style.left = '';
+            browserWindow.style.right = '';
+            browserWindow.style.top = '';
+            browserWindow.style.bottom = '';
+            browserWindow.style.borderRadius = '16px';
+            activeSite = null;
+            isMinimized = false;
+            updateTaskbar(null);
+        }
+
+        function minimizeBrowser() {
+            if (browserWindow.classList.contains('show')) {
+                isMinimized = true;
+                browserWindow.classList.add('minimized');
+                browserWindow.classList.remove('show');
+                updateTaskbar(activeSite);
+            }
+        }
+
+        function restoreBrowser() {
+            if (isMinimized && activeSite) {
+                isMinimized = false;
+                browserWindow.classList.remove('minimized');
+                browserWindow.classList.add('show');
+                updateTaskbar(activeSite);
+            }
+        }
+
+        function toggleMaximize() {
+            if (!browserWindow.classList.contains('show')) return;
+            browserWindow.style.transition = 'all 0.2s';
+            if (browserWindow.style.width === '100%' && browserWindow.style.height === '100%') {
+                browserWindow.style.width = '';
+                browserWindow.style.height = '';
+                browserWindow.style.left = '';
+                browserWindow.style.right = '';
+                browserWindow.style.top = '';
+                browserWindow.style.bottom = '';
+                browserWindow.style.borderRadius = '16px';
+            } else {
+                browserWindow.style.width = '100%';
+                browserWindow.style.height = '100%';
+                browserWindow.style.left = '0';
+                browserWindow.style.right = '0';
+                browserWindow.style.top = '0';
+                browserWindow.style.bottom = '0';
+                browserWindow.style.borderRadius = '0';
+            }
+        }
+
+        function updateTaskbar(activeKey) {
+            taskbarApps.innerHTML = '';
+            if (activeKey && siteData[activeKey]) {
+                const app = document.createElement('div');
+                app.className = 'taskbar-app active';
+                app.innerHTML = `
+                    <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M12 6V4M8 6V4M16 6V4"/><path d="M8 12h8M8 16h6"/></svg>
+                    <span>${siteData[activeKey].title}</span>
+                `;
+                app.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (isMinimized) {
+                        restoreBrowser();
+                    } else if (browserWindow.classList.contains('show')) {
+                        minimizeBrowser();
+                    } else {
+                        openSite(activeKey);
+                    }
+                });
+                taskbarApps.appendChild(app);
+            }
+        }
+
+        // --- Обработчики ---
+        desktopIcons.addEventListener('click', function(e) {
+            const icon = e.target.closest('.desktop-icon');
+            if (!icon) return;
+            const site = icon.dataset.site;
+            if (site && siteData[site]) {
+                if (browserWindow.classList.contains('show') && activeSite === site) {
+                    minimizeBrowser();
+                } else {
+                    openSite(site);
+                }
+            }
+        });
+
+        browserClose.addEventListener('click', closeBrowser);
+        browserMinimize.addEventListener('click', minimizeBrowser);
+        browserMaximize.addEventListener('click', toggleMaximize);
+
+        taskbarApps.addEventListener('click', function(e) {
+            const app = e.target.closest('.taskbar-app');
+            if (app && isMinimized) {
+                restoreBrowser();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeBrowser();
+        });
+
+        startBtn.addEventListener('click', function() {
+            if (browserWindow.classList.contains('show')) {
+                minimizeBrowser();
+            }
+        });
+
+        soundBtn.addEventListener('click', function() {
+            soundBtn.style.color = '#4fc3f7';
+            setTimeout(() => { soundBtn.style.color = ''; }, 300);
+        });
+
+        // Часы
+        function updateClock() {
+            const now = new Date();
+            clockTime.textContent = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            clockDate.textContent = now.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+        updateClock();
+        setInterval(updateClock, 10000);
+    })();
+</script>
+</body>
+</html>
